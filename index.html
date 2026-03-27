@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>MOTO CLASH — Online Bike Racing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    :root {
+      --neon-cyan: #00f5ff;
+      --neon-pink: #ff0090;
+      --neon-yellow: #ffe600;
+      --dark-bg: #030712;
+      --panel-bg: rgba(0,245,255,0.05);
+      --border: rgba(0,245,255,0.2);
+    }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--dark-bg); }
+    #loading-screen {
+      position: fixed; inset: 0; z-index: 9999;
+      background: var(--dark-bg);
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      gap: 2rem;
+      transition: opacity 0.8s ease;
+    }
+    #loading-screen.hidden { opacity: 0; pointer-events: none; }
+    .logo-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(2.5rem, 8vw, 5rem);
+      font-weight: 900;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 30px var(--neon-cyan), 0 0 60px rgba(0,245,255,0.4);
+      letter-spacing: 0.15em;
+      animation: pulse-glow 2s ease-in-out infinite;
+    }
+    .logo-sub {
+      font-family: 'Rajdhani', sans-serif;
+      font-size: 1rem; letter-spacing: 0.4em;
+      color: var(--neon-pink);
+      text-transform: uppercase;
+    }
+    .loading-bar-wrap {
+      width: min(400px, 80vw);
+      height: 3px; background: rgba(255,255,255,0.08);
+      border-radius: 2px; overflow: hidden;
+    }
+    .loading-bar {
+      height: 100%; width: 0%;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-cyan));
+      transition: width 0.3s ease;
+      box-shadow: 0 0 12px var(--neon-cyan);
+    }
+    .loading-text {
+      font-family: 'Rajdhani', sans-serif;
+      color: rgba(255,255,255,0.5); font-size: 0.8rem;
+      letter-spacing: 0.2em;
+    }
+    @keyframes pulse-glow {
+      0%, 100% { text-shadow: 0 0 30px var(--neon-cyan), 0 0 60px rgba(0,245,255,0.4); }
+      50% { text-shadow: 0 0 50px var(--neon-cyan), 0 0 100px rgba(0,245,255,0.7), 0 0 150px rgba(0,245,255,0.3); }
+    }
+
+    /* MENU */
+    #main-menu {
+      position: fixed; inset: 0; z-index: 100;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: radial-gradient(ellipse at 50% 0%, rgba(0,245,255,0.06) 0%, transparent 70%),
+                  radial-gradient(ellipse at 80% 80%, rgba(255,0,144,0.06) 0%, transparent 60%),
+                  var(--dark-bg);
+      gap: 0;
+      transition: opacity 0.5s ease;
+    }
+    #main-menu.hidden { opacity: 0; pointer-events: none; }
+
+    .menu-logo {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 900;
+      background: linear-gradient(135deg, var(--neon-cyan) 0%, #fff 40%, var(--neon-pink) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.2rem;
+      filter: drop-shadow(0 0 30px rgba(0,245,255,0.5));
+    }
+    .menu-tagline {
+      font-family: 'Rajdhani', sans-serif;
+      color: rgba(255,255,255,0.4); font-size: 0.9rem;
+      letter-spacing: 0.5em; margin-bottom: 3rem;
+      text-transform: uppercase;
+    }
+    .menu-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 2rem 2.5rem;
+      width: min(440px, 92vw);
+      backdrop-filter: blur(20px);
+      box-shadow: 0 0 60px rgba(0,245,255,0.05), inset 0 1px 0 rgba(255,255,255,0.05);
+    }
+    .menu-tabs {
+      display: flex; gap: 0.5rem; margin-bottom: 1.5rem;
+      background: rgba(0,0,0,0.3); border-radius: 8px; padding: 4px;
+    }
+    .menu-tab {
+      flex: 1; padding: 0.6rem;
+      font-family: 'Rajdhani', sans-serif; font-weight: 700;
+      font-size: 0.85rem; letter-spacing: 0.1em;
+      text-transform: uppercase; color: rgba(255,255,255,0.4);
+      background: none; border: none; cursor: pointer; border-radius: 6px;
+      transition: all 0.2s;
+    }
+    .menu-tab.active {
+      background: rgba(0,245,255,0.15);
+      color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0,245,255,0.2);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .input-group { margin-bottom: 1rem; }
+    .input-label {
+      font-family: 'Rajdhani', sans-serif; font-size: 0.75rem;
+      letter-spacing: 0.2em; color: rgba(255,255,255,0.4);
+      text-transform: uppercase; margin-bottom: 0.4rem; display: block;
+    }
+    .game-input {
+      width: 100%; padding: 0.75rem 1rem;
+      background: rgba(0,0,0,0.4); border: 1px solid var(--border);
+      border-radius: 8px; color: #fff;
+      font-family: 'Rajdhani', sans-serif; font-size: 1rem; font-weight: 600;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+      text-transform: uppercase; letter-spacing: 0.1em;
+    }
+    .game-input:focus {
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 0 3px rgba(0,245,255,0.1);
+    }
+    .game-input::placeholder { color: rgba(255,255,255,0.2); text-transform: none; }
+    .btn-primary {
+      width: 100%; padding: 0.9rem;
+      background: linear-gradient(135deg, var(--neon-cyan) 0%, #0099aa 100%);
+      border: none; border-radius: 8px;
+      font-family: 'Orbitron', monospace; font-weight: 700;
+      font-size: 0.9rem; letter-spacing: 0.15em;
+      color: var(--dark-bg); cursor: pointer;
+      transition: all 0.2s; text-transform: uppercase;
+      box-shadow: 0 4px 20px rgba(0,245,255,0.3);
+      margin-top: 0.5rem;
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,245,255,0.5); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-secondary {
+      width: 100%; padding: 0.9rem;
+      background: transparent;
+      border: 1px solid var(--neon-pink);
+      border-radius: 8px;
+      font-family: 'Orbitron', monospace; font-weight: 700;
+      font-size: 0.9rem; letter-spacing: 0.15em;
+      color: var(--neon-pink); cursor: pointer;
+      transition: all 0.2s; text-transform: uppercase;
+      margin-top: 0.5rem;
+      box-shadow: 0 0 12px rgba(255,0,144,0.15);
+    }
+    .btn-secondary:hover { background: rgba(255,0,144,0.1); box-shadow: 0 0 20px rgba(255,0,144,0.3); }
+    .divider {
+      text-align: center; margin: 1rem 0;
+      font-family: 'Rajdhani', sans-serif; font-size: 0.75rem;
+      color: rgba(255,255,255,0.2); letter-spacing: 0.3em;
+    }
+    #status-msg {
+      font-family: 'Rajdhani', sans-serif; font-size: 0.85rem;
+      text-align: center; margin-top: 0.8rem; min-height: 1.2rem;
+      color: var(--neon-yellow); letter-spacing: 0.05em;
+    }
+    #status-msg.error { color: var(--neon-pink); }
+    #status-msg.success { color: var(--neon-cyan); }
+
+    /* LOBBY */
+    #lobby-screen {
+      position: fixed; inset: 0; z-index: 200;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: var(--dark-bg);
+      transition: opacity 0.5s ease;
+    }
+    #lobby-screen.hidden { opacity: 0; pointer-events: none; }
+    .lobby-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      width: min(520px, 95vw);
+      text-align: center;
+      backdrop-filter: blur(20px);
+    }
+    .lobby-code-display {
+      font-family: 'Orbitron', monospace; font-size: 2.5rem; font-weight: 900;
+      color: var(--neon-yellow);
+      letter-spacing: 0.3em;
+      text-shadow: 0 0 20px rgba(255,230,0,0.5);
+      margin: 1rem 0;
+    }
+    .lobby-label {
+      font-family: 'Rajdhani', sans-serif; font-size: 0.8rem;
+      color: rgba(255,255,255,0.4); letter-spacing: 0.3em; text-transform: uppercase;
+    }
+    .player-slots {
+      display: flex; gap: 1rem; margin: 2rem 0; justify-content: center;
+    }
+    .player-slot {
+      flex: 1; padding: 1.2rem 1rem;
+      background: rgba(0,0,0,0.3);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      font-family: 'Rajdhani', sans-serif;
+    }
+    .player-slot.filled {
+      border-color: var(--neon-cyan);
+      background: rgba(0,245,255,0.05);
+    }
+    .player-slot.filled.you { border-color: var(--neon-yellow); background: rgba(255,230,0,0.05); }
+    .slot-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .slot-name {
+      font-size: 0.9rem; font-weight: 700;
+      color: rgba(255,255,255,0.6); letter-spacing: 0.1em;
+    }
+    .slot-name.ready { color: var(--neon-cyan); }
+    .waiting-dots::after {
+      content: '...';
+      animation: dots 1.5s steps(4, end) infinite;
+    }
+    @keyframes dots {
+      0%, 20% { content: '.'; } 40% { content: '..'; } 60%, 100% { content: '...'; }
+    }
+    .countdown-display {
+      font-family: 'Orbitron', monospace; font-size: 5rem; font-weight: 900;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 40px var(--neon-cyan);
+      display: none;
+    }
+
+    /* GAME HUD */
+    #hud {
+      position: fixed; inset: 0; z-index: 50;
+      pointer-events: none;
+      display: none;
+    }
+    #hud.active { display: block; }
+    .hud-top {
+      position: absolute; top: 0; left: 0; right: 0;
+      padding: 1rem 1.5rem;
+      display: flex; justify-content: space-between; align-items: flex-start;
+    }
+    .speed-panel {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(0,245,255,0.2);
+      border-radius: 12px; padding: 0.6rem 1.2rem;
+      backdrop-filter: blur(10px);
+    }
+    .speed-val {
+      font-family: 'Orbitron', monospace; font-size: 2rem; font-weight: 900;
+      color: var(--neon-cyan); line-height: 1;
+    }
+    .speed-unit {
+      font-family: 'Rajdhani', sans-serif; font-size: 0.7rem;
+      color: rgba(255,255,255,0.4); letter-spacing: 0.2em;
+    }
+    .position-panel {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,0,144,0.3);
+      border-radius: 12px; padding: 0.6rem 1.2rem;
+      backdrop-filter: blur(10px); text-align: center;
+    }
+    .pos-val {
+      font-family: 'Orbitron', monospace; font-size: 1.8rem; font-weight: 900;
+      color: var(--neon-pink); line-height: 1;
+    }
+    .pos-label {
+      font-family: 'Rajdhani', sans-serif; font-size: 0.65rem;
+      color: rgba(255,255,255,0.4); letter-spacing: 0.2em;
+    }
+    .lap-panel {
+      background: rgba(0,0,0,0.6);
+      border: 1px solid rgba(255,230,0,0.2);
+      border-radius: 12px; padding: 0.6rem 1.2rem;
+      backdrop-filter: blur(10px); text-align: center;
+    }
+    .lap-val {
+      font-family: 'Orbitron', monospace; font-size: 1.4rem; font-weight: 700;
+      color: var(--neon-yellow); line-height: 1;
+    }
+    .minimap-wrap {
+      position: absolute; bottom: 1.5rem; right: 1.5rem;
+      width: 120px; height: 120px;
+      border: 1px solid rgba(0,245,255,0.3);
+      border-radius: 50%;
+      background: rgba(0,0,0,0.7);
+      overflow: hidden;
+      backdrop-filter: blur(10px);
+    }
+    #minimap { width: 100%; height: 100%; }
+
+    /* Mobile controls */
+    #mobile-controls {
+      position: fixed; bottom: 0; left: 0; right: 0;
+      z-index: 60;
+      display: none;
+      pointer-events: auto;
+    }
+    .mobile-ctrl-row {
+      display: flex; justify-content: space-between;
+      padding: 1rem 1.5rem 2rem;
+    }
+    .ctrl-btn {
+      width: 70px; height: 70px;
+      background: rgba(0,0,0,0.7);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem; color: white;
+      user-select: none; -webkit-user-select: none;
+      backdrop-filter: blur(8px);
+      transition: background 0.1s, transform 0.1s;
+    }
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      background: rgba(0,245,255,0.25);
+      border-color: var(--neon-cyan);
+      transform: scale(0.93);
+    }
+    .ctrl-btn.nitro-btn {
+      width: 80px; height: 80px;
+      background: rgba(255,0,144,0.2);
+      border-color: var(--neon-pink);
+      font-size: 1.2rem; letter-spacing: 0.05em;
+      font-family: 'Orbitron', monospace; font-weight: 700;
+      color: var(--neon-pink);
+    }
+    .nitro-bar-wrap {
+      position: fixed; bottom: 100px; left: 50%;
+      transform: translateX(-50%);
+      width: 180px; z-index: 61; display: none;
+    }
+    .nitro-bar-bg {
+      height: 6px; background: rgba(255,255,255,0.1);
+      border-radius: 3px; overflow: hidden;
+    }
+    .nitro-bar { height: 100%; width: 100%;
+      background: linear-gradient(90deg, var(--neon-pink), var(--neon-yellow));
+      border-radius: 3px; transition: width 0.1s;
+    }
+    .nitro-label {
+      font-family: 'Rajdhani', sans-serif; font-size: 0.65rem;
+      color: var(--neon-pink); text-align: center; letter-spacing: 0.2em;
+      margin-top: 3px;
+    }
+
+    /* Race finish */
+    #finish-screen {
+      position: fixed; inset: 0; z-index: 300;
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      background: rgba(0,0,0,0.85); backdrop-filter: blur(10px);
+    }
+    #finish-screen.active { display: flex; }
+    .finish-title {
+      font-family: 'Orbitron', monospace; font-size: clamp(3rem, 10vw, 6rem);
+      font-weight: 900; letter-spacing: 0.1em;
+    }
+    .finish-title.win { color: var(--neon-yellow); text-shadow: 0 0 40px rgba(255,230,0,0.6); }
+    .finish-title.lose { color: var(--neon-pink); text-shadow: 0 0 40px rgba(255,0,144,0.6); }
+    .finish-stats {
+      margin: 2rem 0;
+      font-family: 'Rajdhani', sans-serif;
+      color: rgba(255,255,255,0.7); font-size: 1.1rem;
+      text-align: center; line-height: 2;
+    }
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; }
+    canvas { display: block; width: 100%; height: 100%; }
+  </style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-screen">
+  <div class="logo-title">MOTO CLASH</div>
+  <div class="logo-sub">Online Bike Racing</div>
+  <div class="loading-bar-wrap"><div class="loading-bar" id="load-bar"></div></div>
+  <div class="loading-text" id="load-text">INITIALIZING ENGINE...</div>
+</div>
+
+<!-- MAIN MENU -->
+<div id="main-menu" class="hidden">
+  <div class="menu-logo">MOTO CLASH</div>
+  <div class="menu-tagline">2-Player Online Racing</div>
+  <div class="menu-panel">
+    <div class="menu-tabs">
+      <button class="menu-tab active" onclick="switchTab('create')">CREATE RACE</button>
+      <button class="menu-tab" onclick="switchTab('join')">JOIN RACE</button>
+    </div>
+
+    <div class="tab-content active" id="tab-create">
+      <div class="input-group">
+        <label class="input-label">Your Rider Name</label>
+        <input class="game-input" id="name-create" placeholder="Enter your name" maxlength="16"/>
+      </div>
+      <button class="btn-primary" onclick="createRoom()">⚡ CREATE RACE ROOM</button>
+    </div>
+
+    <div class="tab-content" id="tab-join">
+      <div class="input-group">
+        <label class="input-label">Your Rider Name</label>
+        <input class="game-input" id="name-join" placeholder="Enter your name" maxlength="16"/>
+      </div>
+      <div class="input-group">
+        <label class="input-label">Race Code</label>
+        <input class="game-input" id="room-code-input" placeholder="Enter 4-digit code" maxlength="4"/>
+      </div>
+      <button class="btn-primary" onclick="joinRoom()">🏁 JOIN RACE</button>
+    </div>
+
+    <div id="status-msg"></div>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby-screen" class="hidden">
+  <div class="lobby-panel">
+    <div class="lobby-label">Race Room Code</div>
+    <div class="lobby-code-display" id="room-code-display">----</div>
+    <div class="lobby-label">Share this code with your opponent</div>
+    <div class="player-slots" id="player-slots"></div>
+    <div class="countdown-display" id="countdown-display">3</div>
+    <button class="btn-secondary" onclick="leaveLobby()" id="leave-btn" style="pointer-events:auto;">LEAVE LOBBY</button>
+    <div id="lobby-status" style="margin-top:1rem;font-family:'Rajdhani',sans-serif;color:rgba(255,255,255,0.4);font-size:0.85rem;letter-spacing:0.1em;"></div>
+  </div>
+</div>
+
+<!-- GAME CANVAS -->
+<div id="canvas-wrap"><canvas id="gameCanvas"></canvas></div>
+
+<!-- HUD -->
+<div id="hud">
+  <div class="hud-top">
+    <div class="speed-panel">
+      <div class="speed-val" id="hud-speed">0</div>
+      <div class="speed-unit">KM/H</div>
+    </div>
+    <div class="lap-panel">
+      <div class="lap-val" id="hud-lap">LAP 1/3</div>
+      <div class="pos-label">LAPS</div>
+    </div>
+    <div class="position-panel">
+      <div class="pos-val" id="hud-pos">1<sup>st</sup></div>
+      <div class="pos-label">POSITION</div>
+    </div>
+  </div>
+  <div class="minimap-wrap"><canvas id="minimap"></canvas></div>
+</div>
+
+<!-- MOBILE CONTROLS -->
+<div id="mobile-controls">
+  <div class="mobile-ctrl-row">
+    <div style="display:flex;gap:0.6rem;">
+      <div class="ctrl-btn" id="btn-left" ontouchstart="mobilePress('left',true)" ontouchend="mobilePress('left',false)">◀</div>
+      <div class="ctrl-btn" id="btn-right" ontouchstart="mobilePress('right',true)" ontouchend="mobilePress('right',false)">▶</div>
+    </div>
+    <div class="ctrl-btn nitro-btn" id="btn-nitro" ontouchstart="mobilePress('nitro',true)" ontouchend="mobilePress('nitro',false)">NOS</div>
+    <div style="display:flex;gap:0.6rem;flex-direction:column;align-items:flex-end;">
+      <div class="ctrl-btn" id="btn-gas" ontouchstart="mobilePress('gas',true)" ontouchend="mobilePress('gas',false)">▲</div>
+      <div class="ctrl-btn" id="btn-brake" ontouchstart="mobilePress('brake',true)" ontouchend="mobilePress('brake',false)">▼</div>
+    </div>
+  </div>
+  <div class="nitro-bar-wrap" id="nitro-bar-wrap" style="display:block;">
+    <div class="nitro-bar-bg"><div class="nitro-bar" id="nitro-bar"></div></div>
+    <div class="nitro-label">NITRO</div>
+  </div>
+</div>
+
+<!-- FINISH -->
+<div id="finish-screen">
+  <div class="finish-title" id="finish-title">WINNER!</div>
+  <div class="finish-stats" id="finish-stats"></div>
+  <button class="btn-primary" style="width:220px;pointer-events:auto;" onclick="backToMenu()">RACE AGAIN</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="src/game/network.js"></script>
+<script src="src/game/track.js"></script>
+<script src="src/game/bike.js"></script>
+<script src="src/game/main.js"></script>
+</body>
+</html>
